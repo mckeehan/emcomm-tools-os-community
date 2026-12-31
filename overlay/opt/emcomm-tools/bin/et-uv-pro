@@ -259,7 +259,7 @@ EOF
     stop_all_services
 
     echo -e "\nSelect a packet application to start:"
-    options=("axcall" "Reticulum" "QtTermTCP" "Winlink" "YAAC" "Exit")
+    options=("axcall" "Reticulum" "QtTermTCP" "Winlink" "YAAC" "aprs-kiss" "Exit")
 
     select opt in "${options[@]}"
     do
@@ -318,6 +318,10 @@ EOF
           ;;
         "YAAC")
           et-yaac start
+          break
+          ;;
+        "aprs-kiss")
+          et-aprs-kiss start
           break
           ;;
         "Exit")

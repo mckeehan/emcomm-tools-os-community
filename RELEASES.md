@@ -1,5 +1,16 @@
 # EmComm Tools OS Community Release
 
+## Unreleased
+
+* aprs-kiss
+  * Added APRS & Packet (aprs-kiss-app) 2.18.0 as an alternative to YAAC
+* et-aprs-kiss
+  * Plug-and-play wrapper around aprs-kiss
+* et-mode
+  * Added aprs-client-kiss mode
+* et-th-d74, et-uv-pro, et-vr-n76
+  * Added support for aprs-kiss
+
 ## 2026.11.26.R7 (7.0.0) Release Notes
 
 * Tier 1 radio PnP support

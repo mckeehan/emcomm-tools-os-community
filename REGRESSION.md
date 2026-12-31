@@ -91,6 +91,12 @@
 * [ ] winlink-xara (RMS)
 * [ ] winlink-mercury (P2P)
 * [ ] wwv
+* [ ] aprs-client (YAAC)
+* [ ] aprs-client-kiss
+  * [ ] Callsign displayed
+  * [ ] TNC connected
+  * [ ] GPS position used when connected
+  * [ ] Decode and transmit
 
 ## Reticulum
   * [ ] rnsd version pinned to 1.6.0
@@ -117,6 +123,7 @@
   * [ ] Winlink
   * [ ] QtTermTCP
   * [ ] YAAC
+  * [ ] aprs-kiss
   * [ ] unpair
 
 ## xara

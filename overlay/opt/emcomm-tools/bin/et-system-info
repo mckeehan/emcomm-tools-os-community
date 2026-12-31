@@ -217,6 +217,7 @@ case $1 in
     MODE_ID_CHAT_CLIENT="chat-chattervox"
     MODE_ID_PACKET_DIGIPEATER="packet-digipeater"
     MODE_ID_APRS_CLIENT="aprs-client"
+    MODE_ID_APRS_CLIENT_KISS="aprs-client-kiss"
     MODE_ID_WINLINK_ARDOP="winlink-ardop"
     MODE_ID_WINLINK_PACKET="winlink-packet"
     MODE_ID_WINLINK_VARA_HF="winlink-vara-hf"
@@ -237,6 +238,9 @@ case $1 in
       ;;
       ${MODE_ID_APRS_CLIENT})
         echo "APRS"
+      ;;
+      ${MODE_ID_APRS_CLIENT_KISS})
+        echo "APRS (aprs-kiss)"
       ;;
       ${MODE_ID_BBS_CLIENT})
         echo "BBS Client"

@@ -2,7 +2,7 @@
 #
 # Author  : Gaston Gonzalez
 # Date    : 16 March 2024
-# Updated : 26 October 2026
+# Updated : 31 December 2026
 # Purpose : Main installer for EmComm Tools Community (ETC)
 
 . ./env.sh
@@ -39,6 +39,7 @@ exitIfNotRoot
 # Install packet tool chain
 ./install-direwolf.sh
 ./install-yaac.sh
+./install-aprs-kiss.sh
 ./install-bbs-client.sh
 ./install-bbs-server.sh
 ./install-chattervox.sh

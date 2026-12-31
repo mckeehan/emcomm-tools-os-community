@@ -2,7 +2,7 @@
 #
 # Author   : Gaston Gonzalez
 # Date     : 6 November 2024
-# Updated  : 9 November 2026
+# Updated  : 31 December 2026
 # Purpose  : Configures the system for a specific mode of operation
 
 # Use a simple text file to save the state of the last mode selected
@@ -14,6 +14,7 @@ QTTERMTCP_CONF_FILE="${HOME}/.config/QtTermTCP.ini"
 MODE_ID_NONE="none"
 MODE_ID_APRS_DIGIPEATER="aprs-digipeater" 
 MODE_ID_APRS_CLIENT="aprs-client" 
+MODE_ID_APRS_CLIENT_KISS="aprs-client-kiss"
 MODE_ID_BBS_CLIENT="bbs-client" 
 MODE_ID_BBS_CLIENT2="bbs-client2" 
 MODE_ID_BBS_SERVER="bbs-server" 
@@ -186,6 +187,7 @@ wwv_mode () {
 options=()
 options+=("${MODE_ID_NONE}" "No mode selected")
 options+=("${MODE_ID_APRS_CLIENT}" "APRS Client (YAAC)")
+options+=("${MODE_ID_APRS_CLIENT_KISS}" "APRS Client (aprs-kiss)")
 options+=("${MODE_ID_APRS_DIGIPEATER}" "APRS Digipeater")
 options+=("${MODE_ID_BBS_CLIENT}" "BBS Client (Paracon)")
 options+=("${MODE_ID_BBS_CLIENT2}" "BBS Client (QtTermTCP)")
@@ -235,6 +237,10 @@ if [ $exit_status -eq 0 ]; then
     ${MODE_ID_APRS_CLIENT})
       start_and_wait_for_service et-service-direwolf-simple
       et-yaac start
+    ;;
+    ${MODE_ID_APRS_CLIENT_KISS})
+      start_and_wait_for_service et-service-direwolf-simple
+      et-aprs-kiss start
     ;;
     ${MODE_ID_BBS_CLIENT})
       select_term_mode

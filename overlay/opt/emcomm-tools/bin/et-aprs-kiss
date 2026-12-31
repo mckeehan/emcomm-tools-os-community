@@ -1,0 +1,169 @@
+#!/bin/bash
+#
+# Author  : William McKeehan
+# Date    : 31 December 2026
+# Purpose : Wrapper script for starting APRS & Packet (aprs-kiss) with PnP support
+#
+# Preconditions:
+# 1. Supported radio and audio interface are connected and properly detected
+# 2. Dire Wolf is started or Bluetooth TNC is connected
+#
+# Postconditions:
+# 1. Callsign, TNC connection and GPS are updated in the aprs-kiss configuration.
+#    All other user settings are preserved.
+# 2. aprs-kiss is started
+
+APP_BIN=/opt/aprs-kiss/aprs-kiss
+BT_DEVICE=/dev/rfcomm0
+
+# Read by aprs-kiss. Set explicitly so that the application always uses the
+# configuration file that is updated below.
+export APRS_KISS_DATA="${HOME}/.local/share/aprs-kiss"
+
+CONF_FILE="${APRS_KISS_DATA}/config.json"
+CONF_FILE_TEMPLATE=/etc/skel/.local/share/aprs-kiss/config.json
+
+usage() {
+  echo "usage: $(basename $0) <command>"
+  echo "  <command>"
+  echo "    start           - Start APRS & Packet (aprs-kiss)"
+  echo "    update-config   - Update configuration for selected mode"
+}
+
+if [ $# -ne 1 ]; then
+  usage
+  exit 1
+fi
+
+notify_user() {
+  notify-send \
+   -t 5000 \
+   --app-name="EmComm Tools" \
+   "$1"
+}
+
+# aprs-kiss uses a single TNC connection. Dire Wolf is checked first as the
+# Bluetooth TNC scripts stop Dire Wolf before starting an application. If it is
+# running, then it was started last.
+detect_tnc() {
+  if pgrep -x direwolf > /dev/null; then
+    echo "direwolf"
+  elif [[ -e "${BT_DEVICE}" ]]; then
+    echo "bluetooth"
+  else
+    echo "none"
+  fi
+}
+
+exit_if_running() {
+  # The application saves its settings while running and would overwrite ours.
+  if pgrep -f "^${APP_BIN}" > /dev/null; then
+    et-log "aprs-kiss is already running. Close it and try again."
+    notify_user "APRS & Packet is already running. Close it and try again."
+    exit 1
+  fi
+}
+
+start() {
+  update-config
+
+  et-log "Starting aprs-kiss with: ${APP_BIN}"
+  ${APP_BIN}
+}
+
+update-config () {
+
+  exit_if_running
+
+  [ -z "$ET_USER_CONFIG" ] && ET_USER_CONFIG="${HOME}/.config/emcomm-tools/user.json"
+
+  CALLSIGN=$(jq -r '.callsign // "" | ascii_upcase' "${ET_USER_CONFIG}")
+
+  if [[ -z "${CALLSIGN}" || "${CALLSIGN}" = "N0CALL" ]]; then
+    et-log "Can't start aprs-kiss. No callsign set. Run: et-user."
+    notify_user "Can't start APRS & Packet. No callsign set. Run: et-user."
+    exit 1
+  fi
+
+  TNC=$(detect_tnc)
+  if [[ "${TNC}" = "none" ]]; then
+    et-log "Can't start aprs-kiss. Dire Wolf or Bluetooth TNC services not running."
+    notify_user "Can't start APRS & Packet. No TNC is running. Run: et-mode."
+    exit 1
+  fi
+  et-log "Using TNC: ${TNC}"
+
+  # Use GPS only if it is available
+  GPS=false
+  if systemctl is-active --quiet gpsd; then
+    GPS=true
+  else
+    et-log "GPS not connected. Removing GPS from configuration."
+  fi
+
+  if [[ ! -e "${CONF_FILE}" ]]; then
+    mkdir -v -p "${APRS_KISS_DATA}"
+    cp -v "${CONF_FILE_TEMPLATE}" "${CONF_FILE}"
+  fi
+
+  et-log "Updating aprs-kiss configuration: ${CONF_FILE}..."
+
+  # Notes:
+  # 1. An SSID selected in the application (e.g. K1ABC-9) is kept as long as the
+  #    base callsign still matches the one set with et-user.
+  # 2. Station profiles are stored as a JSON string. The active profile overrides
+  #    the top-level GPS source, so both need to be updated.
+  if ! jq \
+    --arg call "${CALLSIGN}" \
+    --arg tnc "${TNC}" \
+    --arg device "${BT_DEVICE}" \
+    --argjson gps "${GPS}" '
+      def set_gps($source; $profile_source):
+        .gps_source = $source
+        | (.profile // 0) as $i
+        | if (.profiles // "") == "" then . else
+            .profiles |= (fromjson
+              | if .[$i] then .[$i].gps_source = $profile_source else . end
+              | tojson)
+          end;
+
+      (if ((.callsign // "") | ascii_upcase | split("-")[0]) == $call
+        then . else .callsign = $call end)
+      | .tnc_enabled = true
+      | if $tnc == "direwolf"
+          then .connection = "tcp" | .host = "127.0.0.1" | .port = 8001
+          else .connection = "serial" | .device = $device | .baudrate = 1200
+        end
+      | if $gps
+          then .gps_type = "gpsd" | .gpsd_host = "localhost" | .gpsd_port = 2947
+            | set_gps("gpsd"; "gps")
+        elif .gps_source == "gpsd" then set_gps("manual"; "manual")
+        else . end
+    ' "${CONF_FILE}" > "${CONF_FILE}.et"; then
+    rm -f "${CONF_FILE}.et"
+    et-log "Error updating configuration: ${CONF_FILE}. Can't start aprs-kiss."
+    notify_user "Can't start APRS & Packet. Error updating its configuration."
+    exit 1
+  fi
+  mv "${CONF_FILE}.et" "${CONF_FILE}"
+
+  # Show only the managed settings as the file can contain passwords.
+  echo "Generated the configuration below..."
+  echo
+  jq '{callsign, connection, host, port, device, baudrate, gps_source, gpsd_host, gpsd_port}' "${CONF_FILE}"
+  echo
+}
+
+case $1 in
+  start)
+    start
+    ;;
+  update-config)
+    update-config
+    ;;
+  *)
+    echo "Invalid command."
+    usage
+    exit 1
+  ;;
+esac
